@@ -28,6 +28,9 @@ Synthetic benchmark scripts belong in `tests/fixtures/`; historical validator
 snapshots in `tests/fixtures/legacy/` remain byte-for-byte frozen. Current runnable
 examples are the three Qwen scripts under `examples/`.
 
+Run the [Codex Qwen-Image E2E case](e2e-qwen-image-codex.md) on a prepared
+Ascend A2 host to optimize the model and independently measure the delivered patch.
+
 Git treats recorded bundles under `evidence/` and `tests/fixtures/legacy/` as
 exact bytes (`-text`), so checkout and add do not normalize their line endings.
 The evidence README and reusable `_template/` remain ordinary LF text. This
@@ -35,10 +38,10 @@ policy does not renormalize existing blobs or authorize edits to frozen files.
 Nightly checks cover Linux and Windows checkouts with `core.autocrlf` set to
 `false`, `true` and `input`.
 
-Use `harness/serving` for a new model's server and request protocol and
+Use `harness/executor/serving` for a new model's server and request protocol and
 `benchmark/metrics.py` with `benchmark/validators` for its metric and quality checks.
-`harness/trials/external.py` runs any external command as one trial and is the
-same for every model. Use `apps/host/targets` with `harness/data/repo_packs` for
+`harness/executor/trials/external.py` runs any external command as one trial and is the
+same for every model. Use `apps/host/targets` with `resources/repo_packs` for
 repositories, and
 `apps/host/platforms` for hardware. A backend is registered in
 `apps/host/platforms/__init__.py`; its probe command is defined in the

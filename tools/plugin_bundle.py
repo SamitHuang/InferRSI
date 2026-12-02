@@ -53,13 +53,13 @@ def bundle_runtime(source: Path, runtime: Path, *, plugin_version: str,
         if not path.is_file():
             continue
         relative = path.relative_to(source)
-        # K02 resource roots: the Knowledge corpus and the Harness repository
-        # pack descriptions. The accepted kinds match the package-data globs in
-        # pyproject.toml, so a wheel and a plugin carry the same resource set.
-        resource_root = relative.parts[:2] in (("knowledge", "data"), ("harness", "data"))
-        package_data = resource_root and (
+        # Match the package-data declarations used by the wheel.
+        package_data = relative.parts[:2] == ("knowledge", "data") and (
             path.suffix in (".md", ".json", ".txt")
             or path.name in ("LICENSE", "THIRD_PARTY_NOTICES", "upstream-NOTICE")
+        )
+        package_data = package_data or (
+            relative.parent.parts == ("resources", "repo_packs") and path.suffix == ".json"
         )
         package_data = package_data or (
             relative.parts[:2] == ("benchmark", "tasks")
@@ -107,6 +107,8 @@ def build_bundle(
     output: Path, *, template_path: str, metadata_file: str, readme: str,
     project: Path = PROJECT, release_version: str | None = None, nested: bool = False,
     compact_runtime: bool = False, readme_replacement: tuple[bytes, bytes] | None = None,
+    shared_content_from: str | None = None,
+    shared_ignore_patterns: tuple[str, ...] = (),
 ) -> dict:
     """Create a fresh distribution; never replace user configuration or earlier builds."""
     output = output.resolve()
@@ -135,6 +137,13 @@ def build_bundle(
     with tempfile.TemporaryDirectory(prefix="irsi-", dir=_io_path(output.parent)) as staging:
         plugin = Path(staging) / "inferrsi"
         shutil.copytree(template, plugin, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        if shared_content_from is not None:
+            shared_root = _io_path(project / shared_content_from)
+            ignore = shutil.ignore_patterns("__pycache__", "*.pyc", *shared_ignore_patterns)
+            for subdir in ("assets", "skills"):
+                src_dir = shared_root / subdir
+                if src_dir.is_dir():
+                    shutil.copytree(src_dir, plugin / subdir, ignore=ignore, dirs_exist_ok=True)
         shutil.copyfile(project / "LICENSE", plugin / "LICENSE")
         readme_bytes = (project / readme).read_bytes()
         if readme_replacement is not None:
